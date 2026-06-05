@@ -1,0 +1,782 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>JDVIRTUAL - Torre de Destilação Atmosférica | Tendência Estável</title>
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            overflow: hidden;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            touch-action: none;
+        }
+        /* Painel Principal */
+        #info-panel {
+            position: absolute;
+            top: max(10px, 2vh);
+            left: max(10px, 2vw);
+            background: rgba(0,0,0,0.8);
+            backdrop-filter: blur(8px);
+            color: white;
+            padding: 8px 12px;
+            border-radius: 12px;
+            border-left: 4px solid #ffaa00;
+            pointer-events: none;
+            z-index: 10;
+            max-width: min(280px, 35vw);
+            font-size: clamp(9px, 3vw, 12px);
+            font-family: monospace;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+        }
+        #info-panel h1 {
+            margin: 0 0 4px;
+            font-size: clamp(12px, 4.5vw, 18px);
+            color: #ffaa00;
+        }
+        /* Dashboard direito */
+        .dashboard {
+            position: absolute;
+            top: max(10px, 2vh);
+            right: max(10px, 2vw);
+            width: min(340px, 85vw);
+            max-width: 360px;
+            background: rgba(0,0,0,0.85);
+            backdrop-filter: blur(8px);
+            border-radius: 16px;
+            padding: 10px;
+            color: white;
+            font-family: monospace;
+            z-index: 20;
+            border: 1px solid #2a6f8f;
+            box-shadow: 0 0 15px rgba(0,160,255,0.2);
+            pointer-events: auto;
+        }
+        .dashboard h3 {
+            margin: 0 0 6px;
+            font-size: clamp(11px, 3.5vw, 14px);
+            text-align: center;
+            color: #88ddff;
+            border-bottom: 1px solid #2a6f8f;
+            padding-bottom: 4px;
+        }
+        .trend-container {
+            background: #0a1a2a;
+            border-radius: 12px;
+            padding: 4px;
+            margin-bottom: 10px;
+        }
+        canvas#trendChart {
+            width: 100%;
+            height: auto;
+            max-height: 160px;
+            background: #0a0f1a;
+            border-radius: 8px;
+            display: block;
+        }
+        .product-percent {
+            display: flex;
+            justify-content: space-between;
+            gap: 4px;
+            flex-wrap: wrap;
+            margin-top: 6px;
+            font-size: clamp(7px, 2.5vw, 10px);
+        }
+        .prod-item {
+            background: #111c28;
+            padding: 3px 4px;
+            border-radius: 16px;
+            text-align: center;
+            flex: 1 0 auto;
+            min-width: 45px;
+            transition: 0.1s;
+        }
+        .prod-item strong { display: block; font-size: 1.1em; }
+        /* Sumário de alarmes */
+        .alarm-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            margin-bottom: 4px;
+            flex-wrap: wrap;
+        }
+        .alarm-counter {
+            background: #d32f2f;
+            border-radius: 20px;
+            padding: 2px 8px;
+            font-size: clamp(9px, 3vw, 11px);
+            font-weight: bold;
+        }
+        .alarm-list {
+            max-height: 180px;
+            overflow-y: auto;
+            font-size: clamp(8px, 2.8vw, 11px);
+            margin-top: 6px;
+            background: #071016;
+            border-radius: 8px;
+            padding: 4px;
+        }
+        .alarm-entry {
+            border-left: 3px solid #ff5555;
+            padding: 4px 6px;
+            margin-bottom: 5px;
+            background: #1a1f2a;
+            border-radius: 6px;
+            word-break: break-word;
+            animation: fadeIn 0.2s ease;
+        }
+        .alarm-time { color: #aaa; font-size: clamp(7px, 2.5vw, 9px); display: inline-block; margin-right: 6px; }
+        .alarm-text { color: #ffaa88; font-weight: bold; }
+        .clear-alarm {
+            background: #2a3a4a;
+            border: none;
+            color: white;
+            padding: 5px 10px;
+            border-radius: 20px;
+            font-size: clamp(9px, 2.8vw, 11px);
+            cursor: pointer;
+            margin-top: 8px;
+            width: 100%;
+            transition: 0.2s;
+        }
+        .clear-alarm:active { transform: scale(0.97); }
+        /* Botões de ação */
+        .button-bar {
+            position: absolute;
+            top: max(10px, 2vh);
+            right: calc(min(340px, 85vw) + 15px);
+            display: flex;
+            gap: 8px;
+            z-index: 25;
+            flex-wrap: wrap;
+            justify-content: flex-end;
+        }
+        .action-btn {
+            background: #1e2a3a;
+            color: white;
+            border: none;
+            padding: 6px 12px;
+            border-radius: 30px;
+            font-weight: bold;
+            cursor: pointer;
+            font-family: monospace;
+            font-size: clamp(10px, 3vw, 12px);
+            box-shadow: 0 2px 6px black;
+            transition: 0.2s;
+            touch-action: manipulation;
+        }
+        .emergency-btn { background: #d32f2f; }
+        .action-btn:active { transform: scale(0.96); }
+        .sim-active { background: #2c6a2c; border: 1px solid #88ff88; }
+        /* Painel de malhas ao vivo */
+        .live-instrument-panel {
+            position: absolute;
+            bottom: max(10px, 2vh);
+            left: max(10px, 2vw);
+            background: rgba(0,0,0,0.85);
+            backdrop-filter: blur(12px);
+            padding: 12px 16px;
+            border-radius: 20px;
+            font-family: 'Courier New', monospace;
+            font-size: clamp(14px, 4vw, 20px);
+            font-weight: bold;
+            color: #0f0;
+            z-index: 20;
+            border: 2px solid #0af;
+            box-shadow: 0 0 15px rgba(0,170,255,0.4);
+            line-height: 1.4;
+            min-width: 240px;
+            max-width: 85vw;
+            pointer-events: none;
+        }
+        .live-instrument-panel strong { font-size: clamp(15px, 4.5vw, 22px); color: #ffaa66; }
+        .controls-note {
+            position: absolute;
+            bottom: 10px;
+            right: 10px;
+            background: rgba(0,0,0,0.5);
+            color: #ccc;
+            padding: 4px 8px;
+            border-radius: 8px;
+            font-size: clamp(8px, 2.5vw, 10px);
+            pointer-events: none;
+            z-index: 10;
+            white-space: nowrap;
+        }
+        @media (max-width: 700px) {
+            .dashboard { width: 90vw; right: 5vw; top: auto; bottom: 100px; left: 5vw; right: auto; max-height: 42vh; overflow-y: auto; }
+            .button-bar { top: auto; bottom: 10px; right: 10px; left: auto; }
+            .live-instrument-panel { bottom: auto; top: 60px; left: 10px; max-width: 70vw; font-size: 14px; padding: 8px 12px; }
+            .controls-note { bottom: 5px; right: 5px; font-size: 7px; white-space: normal; max-width: 45%; }
+            .alarm-list { max-height: 130px; }
+        }
+        @keyframes fadeIn { from { opacity: 0; transform: translateX(10px); } to { opacity: 1; transform: translateX(0); } }
+        ::-webkit-scrollbar { width: 4px; }
+        ::-webkit-scrollbar-track { background: #111; }
+        ::-webkit-scrollbar-thumb { background: #2a6f8f; }
+        .recovery-msg { color: #0f0; margin-top: 4px; font-size: 9px; transition: 0.3s; }
+    </style>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+</head>
+<body>
+    <div id="info-panel">
+        <h1>🏭 JDVIRTUAL - Torre Destilação Atmosférica</h1>
+        <p><strong>Carga:</strong> 340-370°C | <strong>Pressão:</strong> 1-2 kgf/cm² | <strong>Produtos:</strong> GLP, Nafta, Querosene, Diesel, Gasóleo, Resíduo</p>
+        <div id="recoveryMsg" class="recovery-msg"></div>
+    </div>
+    
+    <div class="dashboard">
+        <h3>📈 TENDÊNCIA OPERACIONAL (% Produtos)</h3>
+        <div class="trend-container">
+            <canvas id="trendChart" width="400" height="160" style="width:100%; height:auto; max-height:160px"></canvas>
+            <div class="product-percent" id="productPercentPanel"></div>
+        </div>
+        <div class="alarm-header">
+            <h3 style="margin:0;">⚠️ SUMÁRIO DE ALARMES & EVENTOS</h3>
+            <span id="alarmCounter" class="alarm-counter">0</span>
+        </div>
+        <div id="alarmListContainer" class="alarm-list">
+            <div style="color:#888; text-align:center;">Sistema monitorando...</div>
+        </div>
+        <button id="clearAlarmsBtn" class="clear-alarm">🗑️ Limpar Histórico</button>
+    </div>
+
+    <div class="button-bar">
+        <button id="simulationBtn" class="action-btn">⏸️ SIMULAÇÃO ATIVA</button>
+        <button id="emergencyBtn" class="action-btn emergency-btn">🛑 ESD (HARD RESET)</button>
+    </div>
+    <div class="controls-note">🖱️ Arraste: girar | 🔍 Toque/Scroll: zoom | Tendência estável</div>
+
+    <div id="liveInstrumentPanel" class="live-instrument-panel">
+        <strong>🔧 MALHAS AO VIVO</strong><br>
+        TIC Forno: <span id="pv_tic" class="value">---</span>°C / SP: <span id="sp_tic" class="sp">---</span><br>
+        PIC Topo: <span id="pv_pic" class="value">---</span> kgf/cm² / SP: <span id="sp_pic" class="sp">---</span><br>
+        FIC Refluxo: <span id="pv_fic" class="value">---</span> m³/h / SP: <span id="sp_fic" class="sp">---</span><br>
+        LIC Fundo: <span id="pv_lic" class="value">---</span>% / SP: <span id="sp_lic" class="sp">---</span>
+    </div>
+
+    <script type="importmap">
+        {
+            "imports": {
+                "three": "https://unpkg.com/three@0.128.0/build/three.module.js",
+                "three/addons/": "https://unpkg.com/three@0.128.0/examples/jsm/"
+            }
+        }
+    </script>
+
+    <script type="module">
+        import * as THREE from 'three';
+        import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+        import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+
+        // ==================== ESTADO GLOBAL ====================
+        let scene, camera, renderer, labelRenderer, controls;
+        let upParticles, downParticles, upCount, downCount;
+        let simulationInterval = null;
+        let isSimulating = true;
+        let emergencyMode = false;      // usado apenas para lógica de alarmes (não bloqueia reset)
+        let chart = null;
+        let alarmHistory = [];
+        let lastAlarmFlags = {};
+        
+        // Dados de processo
+        let sim = { ticPV: 355, ticSP: 355, picPV: 1.45, picSP: 1.45, ficPV: 28, ficSP: 28, licPV: 55, licSP: 55 };
+        let productPercent = { GLP: 8, Nafta: 18, Querosene: 14, Diesel: 22, Gasoleo: 16, Residuo: 22 };
+        
+        // Dados do gráfico de tendência (arrays circulares)
+        let maxTrendPoints = 20;
+        let trendData = {
+            GLP: Array(maxTrendPoints).fill(0),
+            Nafta: Array(maxTrendPoints).fill(0),
+            Querosene: Array(maxTrendPoints).fill(0),
+            Diesel: Array(maxTrendPoints).fill(0),
+            Gasoleo: Array(maxTrendPoints).fill(0),
+            Residuo: Array(maxTrendPoints).fill(0)
+        };
+        let trendIndex = 0;  // índice circular
+        
+        // Referências de luz de emergência
+        let emergencyLight = null;
+        let emergencyBlinkInterval = null;
+        
+        // ==================== FUNÇÕES DE UI E ALARMES ====================
+        function renderAlarmList() {
+            const container = document.getElementById('alarmListContainer');
+            const counterSpan = document.getElementById('alarmCounter');
+            if (!container) return;
+            if (alarmHistory.length === 0) {
+                container.innerHTML = '<div style="color:#888; text-align:center;">✅ Nenhum alarme ou evento</div>';
+                if(counterSpan) counterSpan.innerText = '0';
+                return;
+            }
+            counterSpan.innerText = alarmHistory.length;
+            container.innerHTML = alarmHistory.map(alarm => `
+                <div class="alarm-entry ${alarm.type === 'critical' ? 'critical' : ''}">
+                    <span class="alarm-time">⏱️ ${alarm.time}</span>
+                    <span class="alarm-text">⚠️ ${alarm.text}</span>
+                </div>
+            `).join('');
+            container.scrollTop = 0;
+        }
+        
+        function addAlarm(message, type = 'warning') {
+            let timestamp = new Date().toLocaleTimeString();
+            alarmHistory.unshift({ time: timestamp, text: message, type });
+            if (alarmHistory.length > 30) alarmHistory.pop();
+            renderAlarmList();
+        }
+        
+        function updateUIFromSim() {
+            document.getElementById('pv_tic').innerText = sim.ticPV.toFixed(1);
+            document.getElementById('sp_tic').innerText = sim.ticSP.toFixed(1);
+            document.getElementById('pv_pic').innerText = sim.picPV.toFixed(2);
+            document.getElementById('sp_pic').innerText = sim.picSP.toFixed(2);
+            document.getElementById('pv_fic').innerText = sim.ficPV.toFixed(1);
+            document.getElementById('sp_fic').innerText = sim.ficSP.toFixed(1);
+            document.getElementById('pv_lic').innerText = sim.licPV.toFixed(0);
+            document.getElementById('sp_lic').innerText = sim.licSP.toFixed(0);
+        }
+        
+        function updateProductPercentFromProcess(ticPV, picPV, ficPV) {
+            let baseTemp = ticPV;
+            let refluxRatio = ficPV / 35;
+            let glp = 6 + (baseTemp-340)*0.08 + Math.sin(Date.now()/30000)*2;
+            let nafta = 16 + (baseTemp-340)*0.05 - refluxRatio*2 + Math.cos(Date.now()/25000)*1.5;
+            let querosene = 12 + (baseTemp-340)*0.03 + refluxRatio*1;
+            let diesel = 20 + (baseTemp-350)*0.04 - refluxRatio*1.5;
+            let gasoleo = 15 + (baseTemp-360)*0.03 + (picPV-1.2)*2;
+            let residuo = 100 - (glp+nafta+querosene+diesel+gasoleo);
+            residuo = Math.max(8, Math.min(32, residuo));
+            productPercent = {
+                GLP: Math.min(18, Math.max(3, glp)),
+                Nafta: Math.min(28, Math.max(10, nafta)),
+                Querosene: Math.min(22, Math.max(8, querosene)),
+                Diesel: Math.min(32, Math.max(14, diesel)),
+                Gasoleo: Math.min(24, Math.max(8, gasoleo)),
+                Residuo: residuo
+            };
+            let total = Object.values(productPercent).reduce((a,b)=>a+b,0);
+            if (Math.abs(total-100)>0.5) {
+                let factor = 100/total;
+                for (let k in productPercent) productPercent[k] *= factor;
+            }
+            return productPercent;
+        }
+        
+        function checkAndGenerateAlarms() {
+            if (emergencyMode) return;
+            let { ticPV, picPV, licPV, ficPV, ficSP } = sim;
+            if (ticPV > 375 && !lastAlarmFlags.ticHigh) { addAlarm(`🔥 ALTA TEMP FORNO: ${ticPV.toFixed(1)}°C (TSHH)`, 'critical'); lastAlarmFlags.ticHigh = true; }
+            else if (ticPV <= 375) lastAlarmFlags.ticHigh = false;
+            if (ticPV < 330 && !lastAlarmFlags.ticLow) { addAlarm(`❄️ BAIXA TEMP FORNO: ${ticPV.toFixed(1)}°C`); lastAlarmFlags.ticLow = true; }
+            else if (ticPV >= 330) lastAlarmFlags.ticLow = false;
+            if (picPV > 2.3 && !lastAlarmFlags.picHigh) { addAlarm(`💨 ALTA PRESSÃO TOPO: ${picPV.toFixed(2)} kgf/cm² (PSHH)`, 'critical'); lastAlarmFlags.picHigh = true; }
+            else if (picPV <= 2.3) lastAlarmFlags.picHigh = false;
+            if (picPV < 0.8 && !lastAlarmFlags.picLow) { addAlarm(`📉 BAIXA PRESSÃO TOPO: ${picPV.toFixed(2)} kgf/cm²`); lastAlarmFlags.picLow = true; }
+            else if (picPV >= 0.8) lastAlarmFlags.picLow = false;
+            if (licPV > 88 && !lastAlarmFlags.licHigh) { addAlarm(`💧 NÍVEL ALTO FUNDO: ${licPV.toFixed(0)}% (LSHH)`); lastAlarmFlags.licHigh = true; }
+            else if (licPV <= 88) lastAlarmFlags.licHigh = false;
+            if (licPV < 12 && !lastAlarmFlags.licLow) { addAlarm(`⚠️ NÍVEL BAIXO FUNDO: ${licPV.toFixed(0)}% (LSLL)`); lastAlarmFlags.licLow = true; }
+            else if (licPV >= 12) lastAlarmFlags.licLow = false;
+            let deviation = Math.abs(ficPV - ficSP);
+            if (deviation > 8 && !lastAlarmFlags.ficDev) { addAlarm(`🔄 DESVIO REFLUXO: SP=${ficSP.toFixed(1)} / PV=${ficPV.toFixed(1)} m³/h`); lastAlarmFlags.ficDev = true; }
+            else if (deviation <= 7) lastAlarmFlags.ficDev = false;
+        }
+        
+        // Atualização do gráfico de tendência (sem falhas)
+        function updateTrendChart() {
+            if (!chart) return;
+            // Adiciona novo ponto no índice circular
+            trendData.GLP[trendIndex] = productPercent.GLP;
+            trendData.Nafta[trendIndex] = productPercent.Nafta;
+            trendData.Querosene[trendIndex] = productPercent.Querosene;
+            trendData.Diesel[trendIndex] = productPercent.Diesel;
+            trendData.Gasoleo[trendIndex] = productPercent.Gasoleo;
+            trendData.Residuo[trendIndex] = productPercent.Residuo;
+            
+            // Avança índice circular
+            trendIndex = (trendIndex + 1) % maxTrendPoints;
+            
+            // Converte para arrays lineares na ordem cronológica (mais recente por último visualmente)
+            // Para melhor visualização, vamos ordenar do mais antigo para o mais recente (início do índice atual até o final, depois do início)
+            let ordered = (arr) => {
+                let result = [];
+                for (let i = trendIndex; i < maxTrendPoints; i++) result.push(arr[i]);
+                for (let i = 0; i < trendIndex; i++) result.push(arr[i]);
+                return result;
+            };
+            
+            chart.data.datasets[0].data = ordered(trendData.GLP);
+            chart.data.datasets[1].data = ordered(trendData.Nafta);
+            chart.data.datasets[2].data = ordered(trendData.Querosene);
+            chart.data.datasets[3].data = ordered(trendData.Diesel);
+            chart.data.datasets[4].data = ordered(trendData.Gasoleo);
+            chart.data.datasets[5].data = ordered(trendData.Residuo);
+            chart.update('none'); // Atualização silenciosa sem animação forçada para evitar travamentos
+        }
+        
+        function updateDashboardUI() {
+            // Atualiza os percentuais no painel
+            const panel = document.getElementById('productPercentPanel');
+            if (panel) {
+                panel.innerHTML = Object.entries(productPercent).map(([k,v]) => 
+                    `<div class="prod-item"><strong>${k}</strong><br>${v.toFixed(1)}%</div>`
+                ).join('');
+            }
+            // Atualiza o gráfico de tendência
+            updateTrendChart();
+            // Gera alarmes baseados nos valores atuais
+            checkAndGenerateAlarms();
+        }
+        
+        function simulationStep() {
+            if (emergencyMode) return;
+            // Variação suave dos setpoints
+            sim.ticSP = 355 + Math.sin(Date.now() / 18000) * 14;
+            sim.picSP = 1.45 + Math.sin(Date.now() / 20000) * 0.45;
+            sim.ficSP = 28 + Math.sin(Date.now() / 22000) * 8;
+            sim.licSP = 55 + Math.sin(Date.now() / 25000) * 15;
+            // Dinâmica de primeira ordem com ruído controlado
+            sim.ticPV = sim.ticPV * 0.94 + sim.ticSP * 0.06 + (Math.random() - 0.5) * 1.5;
+            sim.picPV = sim.picPV * 0.95 + sim.picSP * 0.05 + (Math.random() - 0.5) * 0.08;
+            sim.ficPV = sim.ficPV * 0.93 + sim.ficSP * 0.07 + (Math.random() - 0.5) * 1.2;
+            sim.licPV = sim.licPV * 0.96 + sim.licSP * 0.04 + (Math.random() - 0.5) * 2.5;
+            // Limites de segurança
+            sim.ticPV = Math.min(398, Math.max(305, sim.ticPV));
+            sim.picPV = Math.min(2.8, Math.max(0.6, sim.picPV));
+            sim.ficPV = Math.min(58, Math.max(6, sim.ficPV));
+            sim.licPV = Math.min(97, Math.max(4, sim.licPV));
+            
+            updateProductPercentFromProcess(sim.ticPV, sim.picPV, sim.ficPV);
+            updateDashboardUI();
+            updateUIFromSim();
+        }
+        
+        // ==================== CONTROLE DE SIMULAÇÃO E RESETS ====================
+        function startSimulation() {
+            if (simulationInterval) clearInterval(simulationInterval);
+            isSimulating = true;
+            emergencyMode = false;
+            simulationInterval = setInterval(simulationStep, 1100);
+            const btn = document.getElementById('simulationBtn');
+            btn.classList.add('sim-active');
+            btn.innerHTML = '⏸️ SIMULAÇÃO ATIVA';
+            addAlarm("🔄 Sistema em modo automático - Controle PID ativado");
+        }
+        
+        function stopSimulation() {
+            if (simulationInterval) clearInterval(simulationInterval);
+            simulationInterval = null;
+            isSimulating = false;
+            const btn = document.getElementById('simulationBtn');
+            btn.classList.remove('sim-active');
+            btn.innerHTML = '▶️ AUTO SIMULAÇÃO';
+        }
+        
+        // Reset suave (reinicia simulação, gráfico, alarmes sem perder a cena)
+        function softReset() {
+            try {
+                // Para a simulação atual
+                if (simulationInterval) clearInterval(simulationInterval);
+                if (emergencyLight) scene.remove(emergencyLight);
+                if (emergencyBlinkInterval) clearInterval(emergencyBlinkInterval);
+                emergencyLight = null;
+                emergencyBlinkInterval = null;
+                
+                emergencyMode = false;
+                isSimulating = false;
+                
+                // Resetar valores de simulação
+                sim = {
+                    ticPV: 355, ticSP: 355,
+                    picPV: 1.45, picSP: 1.45,
+                    ficPV: 28, ficSP: 28,
+                    licPV: 55, licSP: 55
+                };
+                productPercent = { GLP: 8, Nafta: 18, Querosene: 14, Diesel: 22, Gasoleo: 16, Residuo: 22 };
+                
+                // Resetar dados do gráfico (limpar todos os pontos)
+                trendData = {
+                    GLP: Array(maxTrendPoints).fill(0),
+                    Nafta: Array(maxTrendPoints).fill(0),
+                    Querosene: Array(maxTrendPoints).fill(0),
+                    Diesel: Array(maxTrendPoints).fill(0),
+                    Gasoleo: Array(maxTrendPoints).fill(0),
+                    Residuo: Array(maxTrendPoints).fill(0)
+                };
+                trendIndex = 0;
+                
+                // Limpar histórico de alarmes
+                alarmHistory = [];
+                renderAlarmList();
+                
+                // Resetar flags de alarme
+                lastAlarmFlags = {
+                    ticHigh: false, ticLow: false,
+                    picHigh: false, picLow: false,
+                    licHigh: false, licLow: false,
+                    ficDev: false
+                };
+                
+                // Atualizar interfaces
+                updateUIFromSim();
+                updateProductPercentFromProcess(sim.ticPV, sim.picPV, sim.ficPV);
+                updateDashboardUI(); // Isso irá recriar os dados do gráfico e atualizar a tela
+                
+                const msgDiv = document.getElementById('recoveryMsg');
+                if (msgDiv) {
+                    msgDiv.innerHTML = "✅ SIMULAÇÃO REINICIADA: Gráfico e alarmes restaurados sem falhas.";
+                    msgDiv.style.color = "#0f0";
+                    setTimeout(() => { if (msgDiv) msgDiv.innerHTML = ""; }, 3500);
+                }
+                addAlarm("🔄 Reinicialização da simulação solicitada pelo operador - Sistema estável.");
+                startSimulation();
+            } catch (err) {
+                console.error("Soft reset falhou, aplicando hard reset", err);
+                fullSystemRecovery();
+            }
+        }
+        
+        // Hard reset total (ESD)
+        function fullSystemRecovery() {
+            try {
+                if (simulationInterval) clearInterval(simulationInterval);
+                if (emergencyLight) scene.remove(emergencyLight);
+                if (emergencyBlinkInterval) clearInterval(emergencyBlinkInterval);
+                emergencyLight = null;
+                emergencyBlinkInterval = null;
+                
+                emergencyMode = false;
+                isSimulating = false;
+                
+                sim = { ticPV: 355, ticSP: 355, picPV: 1.45, picSP: 1.45, ficPV: 28, ficSP: 28, licPV: 55, licSP: 55 };
+                productPercent = { GLP: 8, Nafta: 18, Querosene: 14, Diesel: 22, Gasoleo: 16, Residuo: 22 };
+                
+                trendData = {
+                    GLP: Array(maxTrendPoints).fill(0),
+                    Nafta: Array(maxTrendPoints).fill(0),
+                    Querosene: Array(maxTrendPoints).fill(0),
+                    Diesel: Array(maxTrendPoints).fill(0),
+                    Gasoleo: Array(maxTrendPoints).fill(0),
+                    Residuo: Array(maxTrendPoints).fill(0)
+                };
+                trendIndex = 0;
+                
+                alarmHistory = [];
+                renderAlarmList();
+                lastAlarmFlags = {
+                    ticHigh: false, ticLow: false,
+                    picHigh: false, picLow: false,
+                    licHigh: false, licLow: false,
+                    ficDev: false
+                };
+                
+                updateUIFromSim();
+                updateProductPercentFromProcess(sim.ticPV, sim.picPV, sim.ficPV);
+                if (chart) {
+                    // Limpar datasets
+                    chart.data.datasets.forEach(ds => ds.data = []);
+                    chart.update();
+                }
+                updateDashboardUI(); // Recarrega o gráfico com dados zerados e depois com o primeiro ponto
+                
+                const msgDiv = document.getElementById('recoveryMsg');
+                if (msgDiv) {
+                    msgDiv.innerHTML = "✅ ESD: SISTEMA TOTALMENTE RECUPERADO. Todas as falhas corrigidas.";
+                    msgDiv.style.color = "#ffaa66";
+                    setTimeout(() => { if (msgDiv) msgDiv.innerHTML = ""; }, 4000);
+                }
+                addAlarm("🛡️ ESD - RECUPERAÇÃO TOTAL: Sistema reiniciado com sucesso, gráfico e alarmes restaurados.", "critical");
+                startSimulation();
+                
+                const simBtn = document.getElementById('simulationBtn');
+                if (simBtn) {
+                    simBtn.classList.add('sim-active');
+                    simBtn.innerHTML = '⏸️ SIMULAÇÃO ATIVA';
+                }
+            } catch (err) {
+                console.error("Erro crítico durante ESD, recarregando página", err);
+                alert("Falha crítica detectada. A página será recarregada para restaurar o aplicativo.");
+                window.location.reload();
+            }
+        }
+        
+        // ==================== CONFIGURAÇÃO DA CENA 3D ====================
+        function setup3D() {
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x071a3b);
+            scene.fog = new THREE.FogExp2(0x071a3b, 0.006);
+            camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 1000);
+            camera.position.set(7, 6, 11);
+            renderer = new THREE.WebGLRenderer({ antialias: true });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.shadowMap.enabled = true;
+            document.body.appendChild(renderer.domElement);
+            labelRenderer = new CSS2DRenderer();
+            labelRenderer.setSize(window.innerWidth, window.innerHeight);
+            labelRenderer.domElement.style.position = 'absolute';
+            labelRenderer.domElement.style.top = '0px';
+            labelRenderer.domElement.style.left = '0px';
+            labelRenderer.domElement.style.pointerEvents = 'none';
+            document.body.appendChild(labelRenderer.domElement);
+            controls = new OrbitControls(camera, renderer.domElement);
+            controls.enableDamping = true;
+            controls.rotateSpeed = 1.0;
+            controls.zoomSpeed = 1.2;
+            controls.enableTouchRotate = true;
+            
+            // Luzes
+            const ambientLight = new THREE.AmbientLight(0x404060);
+            scene.add(ambientLight);
+            const dirLight = new THREE.DirectionalLight(0xffffff, 1);
+            dirLight.position.set(5, 10, 7);
+            dirLight.castShadow = true;
+            scene.add(dirLight);
+            const fillLight = new THREE.PointLight(0xffaa66, 0.4);
+            fillLight.position.set(2, 4, 4);
+            scene.add(fillLight);
+            const gridHelper = new THREE.GridHelper(20, 20, 0x88aaff, 0x335588);
+            gridHelper.position.y = -1.2;
+            scene.add(gridHelper);
+            
+            // Torre
+            const towerGroup = new THREE.Group();
+            const towerCylinder = new THREE.Mesh(new THREE.CylinderGeometry(1.55, 1.8, 9.5, 48, 48), new THREE.MeshStandardMaterial({ color: 0xbcbcbc, metalness: 0.7, roughness: 0.4 }));
+            towerCylinder.castShadow = true;
+            towerCylinder.position.y = 4.5;
+            towerGroup.add(towerCylinder);
+            for (let i = 0; i <= 8; i++) {
+                const ring = new THREE.Mesh(new THREE.TorusGeometry(1.65, 0.05, 32, 100), new THREE.MeshStandardMaterial({ color: 0xccaa77 }));
+                ring.rotation.x = Math.PI / 2;
+                ring.position.y = 0.8 + i * 1.05;
+                towerGroup.add(ring);
+            }
+            scene.add(towerGroup);
+            
+            // Zonas coloridas
+            const zones = [
+                { yMin: 7.5, yMax: 9.2, color: 0x33aaff }, { yMin: 5.8, yMax: 7.5, color: 0x44cc44 },
+                { yMin: 4.5, yMax: 5.8, color: 0xffcc44 }, { yMin: 3.0, yMax: 4.5, color: 0xff8844 },
+                { yMin: 1.2, yMax: 3.0, color: 0xcc6644 }, { yMin: -0.2, yMax: 1.2, color: 0xaa3333 }
+            ];
+            zones.forEach(zone => {
+                const cylinderZone = new THREE.Mesh(new THREE.CylinderGeometry(1.8, 1.8, zone.yMax-zone.yMin, 32), 
+                    new THREE.MeshStandardMaterial({ color: zone.color, transparent: true, opacity: 0.25, emissive: zone.color }));
+                cylinderZone.position.y = (zone.yMin + zone.yMax)/2;
+                scene.add(cylinderZone);
+            });
+            
+            // Partículas
+            const upGeo = new THREE.BufferGeometry(); upCount = 700;
+            const upPos = new Float32Array(upCount*3);
+            for (let i=0;i<upCount;i++) { upPos[i*3]= (Math.random()-0.5)*3.5; upPos[i*3+1]=Math.random()*9.5; upPos[i*3+2]=(Math.random()-0.5)*3.5; }
+            upGeo.setAttribute('position', new THREE.BufferAttribute(upPos,3));
+            upParticles = new THREE.Points(upGeo, new THREE.PointsMaterial({ color: 0xff8844, size: 0.07, blending: THREE.AdditiveBlending }));
+            scene.add(upParticles);
+            
+            const downGeo = new THREE.BufferGeometry(); downCount = 400;
+            const downPos = new Float32Array(downCount*3);
+            for (let i=0;i<downCount;i++) { downPos[i*3]= (Math.random()-0.5)*3.2; downPos[i*3+1]=Math.random()*9.0; downPos[i*3+2]=(Math.random()-0.5)*3.2; }
+            downGeo.setAttribute('position', new THREE.BufferAttribute(downPos,3));
+            downParticles = new THREE.Points(downGeo, new THREE.PointsMaterial({ color: 0x44aaff, size: 0.06, blending: THREE.AdditiveBlending }));
+            scene.add(downParticles);
+            
+            for (let i=1;i<=5;i++) scene.add(new THREE.ArrowHelper(new THREE.Vector3(0,1,0), new THREE.Vector3(2.2, 1.5+i*1.4, 1.2), 0.9, 0xffaa66, 0.4, 0.3));
+            for (let i=1;i<=4;i++) scene.add(new THREE.ArrowHelper(new THREE.Vector3(0,-1,0), new THREE.Vector3(-2.0, 8.0-i*1.5, 1.0), 0.9, 0x44aaff, 0.4, 0.3));
+            
+            function addInst(x,y,z,type,tag) {
+                const col = {TT:0xff6666, PT:0x66ff66, LT:0x66aaff, FT:0xffaa66}[type]||0xffffff;
+                const sensor = new THREE.Mesh(new THREE.SphereGeometry(0.12,8,8), new THREE.MeshStandardMaterial({ color: col }));
+                sensor.position.set(x,y,z); scene.add(sensor);
+                const div = document.createElement('div'); div.textContent=tag; div.style.cssText=`color:#fff; background:rgba(30,30,60,0.8); padding:2px 6px; border-radius:12px; font-size:10px; border-left:3px solid ${new THREE.Color(col).getStyle()}`;
+                const label = new CSS2DObject(div); label.position.set(x, y+0.25, z); scene.add(label);
+            }
+            addInst(1.4,8.8,1.1,"PT","PT-01 Topo"); addInst(-1.1,4.2,1.6,"PT","PT-02 Flash"); addInst(1.2,9.1,-1.0,"TT","TT-101"); addInst(1.6,0.5,0.8,"LT","LT-101 Fundo");
+            
+            const sisLabelDiv = document.createElement('div'); sisLabelDiv.textContent = "🛡️ SIS Ativo | Tendência Estável | ESD/Reset";
+            sisLabelDiv.style.cssText = "background:rgba(0,0,0,0.6); padding:4px 8px; border-radius:20px; font-size:9px; color:#aaa";
+            const sisLabel2 = new CSS2DObject(sisLabelDiv); sisLabel2.position.set(-2.5, 1.2, -2.2); scene.add(sisLabel2);
+        }
+        
+        function animateParticles() {
+            if (!upParticles || !downParticles) return;
+            const upPosAttr = upParticles.geometry.attributes.position.array;
+            for (let i=0;i<upCount;i++) {
+                upPosAttr[i*3+1] += 0.007;
+                if (upPosAttr[i*3+1] > 9.5) { upPosAttr[i*3+1]=0.2; upPosAttr[i*3]=(Math.random()-0.5)*3.5; upPosAttr[i*3+2]=(Math.random()-0.5)*3.5; }
+            }
+            upParticles.geometry.attributes.position.needsUpdate = true;
+            const downPosAttr = downParticles.geometry.attributes.position.array;
+            for (let i=0;i<downCount;i++) {
+                downPosAttr[i*3+1] -= 0.006;
+                if (downPosAttr[i*3+1] < 0.1) { downPosAttr[i*3+1]=9.2; downPosAttr[i*3]=(Math.random()-0.5)*3.2; downPosAttr[i*3+2]=(Math.random()-0.5)*3.2; }
+            }
+            downParticles.geometry.attributes.position.needsUpdate = true;
+        }
+        
+        function renderLoop() {
+            requestAnimationFrame(renderLoop);
+            animateParticles();
+            if (controls) controls.update();
+            if (renderer && scene && camera) renderer.render(scene, camera);
+            if (labelRenderer) labelRenderer.render(scene, camera);
+        }
+        
+        function initChart() {
+            const ctx = document.getElementById('trendChart').getContext('2d');
+            chart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: Array(maxTrendPoints).fill(''),
+                    datasets: [
+                        { label: 'GLP', data: [], borderColor: '#33aaff', tension: 0.2, fill: false, pointRadius: 2, borderWidth: 1.5 },
+                        { label: 'Nafta', data: [], borderColor: '#44cc44', tension: 0.2 },
+                        { label: 'Querosene', data: [], borderColor: '#ffcc44', tension: 0.2 },
+                        { label: 'Diesel', data: [], borderColor: '#ff8844', tension: 0.2 },
+                        { label: 'Gasóleo', data: [], borderColor: '#cc6644', tension: 0.2 },
+                        { label: 'Resíduo', data: [], borderColor: '#aa3333', tension: 0.2 }
+                    ]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: true,
+                    scales: { y: { title: { display: true, text: '%', color:'#ccc' }, min:0, max:40, ticks: { stepSize: 10 } },
+                              x: { ticks: { display: false } } },
+                    plugins: { legend: { position: 'top', labels: { color: '#ddd', font: { size: 9 } } },
+                               tooltip: { mode: 'index', intersect: false } },
+                    animation: false // Desativa animações para evitar travamentos
+                }
+            });
+        }
+        
+        // ==================== INICIALIZAÇÃO ====================
+        function init() {
+            setup3D();
+            initChart();
+            startSimulation();
+            renderLoop();
+            window.addEventListener('resize', () => {
+                camera.aspect = window.innerWidth / window.innerHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(window.innerWidth, window.innerHeight);
+                labelRenderer.setSize(window.innerWidth, window.innerHeight);
+            });
+            
+            document.getElementById('simulationBtn').addEventListener('click', () => {
+                softReset();
+            });
+            document.getElementById('emergencyBtn').addEventListener('click', () => {
+                fullSystemRecovery();
+            });
+            document.getElementById('clearAlarmsBtn').addEventListener('click', () => {
+                alarmHistory = [];
+                renderAlarmList();
+                addAlarm("📋 Histórico de alarmes limpo pelo operador");
+                lastAlarmFlags = { ticHigh: false, ticLow: false, picHigh: false, picLow: false, licHigh: false, licLow: false, ficDev: false };
+            });
+        }
+        
+        init();
+    </script>
+</body>
+</html>
